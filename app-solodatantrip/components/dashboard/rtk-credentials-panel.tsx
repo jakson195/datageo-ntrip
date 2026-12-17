@@ -19,6 +19,13 @@ function formatExpiry(iso: string | null): string {
   }
 }
 
+/**
+ * A RTKdata não permite trocar usuário/senha de uma licença depois de criada.
+ * Editar aqui mudaria só o banco do site e quebraria a conexão do cliente,
+ * então a edição fica desligada.
+ */
+const CREDENTIAL_EDIT_ENABLED = false;
+
 export function RtkCredentialsPanel({ user }: { user: SessionUser }) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
@@ -164,7 +171,7 @@ export function RtkCredentialsPanel({ user }: { user: SessionUser }) {
               Informe usuário e senha no rover, controlador DJI, Emlid ou outro receptor GNSS.
             </p>
           </div>
-          {!pending ? (
+          {!pending && CREDENTIAL_EDIT_ENABLED ? (
             <button
               type="button"
               onClick={() => {
@@ -190,7 +197,7 @@ export function RtkCredentialsPanel({ user }: { user: SessionUser }) {
           </p>
         ) : null}
 
-        {editing && !pending ? (
+        {editing && !pending && CREDENTIAL_EDIT_ENABLED ? (
           <form onSubmit={handleSaveCredentials} className="mt-6 grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="rtk-username" className="block text-xs font-semibold uppercase text-[#6b7280]">

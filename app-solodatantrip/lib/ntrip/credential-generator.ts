@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "crypto";
+import { createHmac, randomBytes, randomUUID } from "crypto";
 import type { Plan } from "@prisma/client";
 import { getTrialDurationDays, isTrialPlan } from "@/lib/ntrip/trial-config";
 
@@ -23,11 +23,18 @@ function sanitizeUsernamePart(value: string): string {
   return value.replace(/[^a-z0-9]/gi, "").slice(0, 12).toLowerCase() || "user";
 }
 
-/** Esquema dg_* enviado à Shop API RTKdata no provisionamento. */
+/** Usuário NTRIP enviado à RTKdata (API v2): dgntrip_<nome do e-mail>_<código>. */
 export function generateRtkUsername(email: string): string {
   const localPart = sanitizeUsernamePart(email.split("@")[0] ?? "user");
-  const suffix = randomBytes(3).toString("hex");
-  return `dg_${localPart}_${suffix}`;
+  const suffix = randomBytes(2).toString("hex");
+  return `dgntrip_${localPart}_${suffix}`;
+}
+
+/** Senha NTRIP aleatória (12 caracteres, letras e números). */
+export function generateRtkPassword(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const bytes = randomBytes(12);
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
 export function generateLocalNtripLicense(
@@ -55,4 +62,32 @@ export function generateLocalNtripLicense(
       password,
     },
   };
+}
+
+const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+
+function credentialSecret(): string {
+  return (
+    process.env.RTK_ENCRYPTION_KEY?.trim() ||
+    process.env.AUTH_SECRET?.trim() ||
+    "dev-only-rtk-credential-seed"
+  );
+}
+
+function hmac(seed: string): Buffer {
+  return createHmac("sha256", credentialSecret()).update(seed).digest();
+}
+
+/**
+ * Usuário determinístico a partir de uma semente (a Idempotency-Key):
+ * a mesma operação repetida gera o mesmo usuário, e a RTKdata aceita a repetição.
+ */
+export function deriveRtkUsername(email: string, seed: string): string {
+  const localPart = sanitizeUsernamePart(email.split("@")[0] ?? "user");
+  return `dgntrip_${localPart}_${hmac(`u:${seed}`).toString("hex").slice(0, 4)}`;
+}
+
+/** Senha determinística e secreta (HMAC com o segredo do servidor). */
+export function deriveRtkPassword(seed: string): string {
+  return Array.from(hmac(`p:${seed}`).subarray(0, 12), (b) => PASSWORD_ALPHABET[b % PASSWORD_ALPHABET.length]).join("");
 }

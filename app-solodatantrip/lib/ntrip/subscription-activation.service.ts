@@ -13,6 +13,7 @@ import { appendRtkAuditLog } from "@/lib/rtk/audit-log";
 import { rtkProviderService } from "@/lib/rtk/providers/rtk-provider-service";
 import { rtkCustomerReference } from "@/lib/rtk/config";
 import { isRemoteRtkLicense } from "@/lib/rtk/license-lifecycle";
+import { isV2LicenseId } from "@/lib/rtk/rtkdata-client";
 import { mapPlanSlugToRtkApi } from "@/lib/rtk/plan-map";
 import { rtkLicenseRepository } from "@/lib/db/repositories/rtk-license.repository";
 import type { RtkLicenseRecord, RtkPublicCredentials } from "@/lib/rtk/types";
@@ -52,17 +53,20 @@ async function resolveLicenseRecord(
       input.idempotencyKey ?? buildIdempotencyKey(input.userId, plan.slug, input.source);
     const reference = rtkCustomerReference(input.userId);
 
-    // Pagamento de quem já tem licença paga do mesmo tipo: renova a licença
-    // existente na RTKdata em vez de criar outra (evita cobrança em dobro).
+    // Pagamento de quem já tem licença na RTKdata: aproveita a licença existente
+    // em vez de criar outra (evita cobrança em dobro e mantém o usuário NTRIP).
+    // - v2 (lic_…): trial vira pago (convert) ou ganha mais prazo (extend)
+    // - v1 (UUID antigo): renova só se for o mesmo tipo de plano
     const requestedLabel = mapPlanSlugToRtkApi(plan.slug);
     const current = await rtkLicenseRepository.findPrimaryByUserId(input.userId);
-    if (
+    const canReuse =
       current &&
       requestedLabel &&
       requestedLabel !== "trial" &&
       isRemoteRtkLicense(current.licenseId) &&
-      mapPlanSlugToRtkApi(current.plan) === requestedLabel
-    ) {
+      (isV2LicenseId(current.licenseId) ||
+        mapPlanSlugToRtkApi(current.plan) === requestedLabel);
+    if (current && canReuse) {
       const renewed = await rtkProviderService.renewLicense(
         user.name,
         user.email,

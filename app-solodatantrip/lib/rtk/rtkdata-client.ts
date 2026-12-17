@@ -52,14 +52,21 @@ export function clampIdempotencyKey(key: string): string {
 export async function rtkRequest(
   method: "GET" | "POST",
   path: string,
-  options: { body?: unknown; idempotencyKey?: string; timeoutMs?: number } = {},
+  options: {
+    body?: unknown;
+    idempotencyKey?: string;
+    timeoutMs?: number;
+    /** "v1" (padrão) ou "v2". */
+    version?: "v1" | "v2";
+  } = {},
 ): Promise<RtkHttpResult> {
   const config = getRtkConfig();
   if (!config.apiKey) {
     return { ok: false, requestId: null, error: "API RTK não configurada." };
   }
 
-  const url = `${config.apiBaseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+  const root = config.apiBaseUrl.replace(/\/v\d+$/, "");
+  const url = `${root}/${options.version ?? "v1"}${path.startsWith("/") ? path : `/${path}`}`;
   const headers: Record<string, string> = {
     Authorization: `Bearer ${config.apiKey}`,
     Accept: "application/json",
@@ -273,8 +280,34 @@ export function toLicenseRecord(
   };
 }
 
+/** Licenças criadas pela API v2 têm id "lic_…" e só existem nas rotas /v2. */
+export function isV2LicenseId(licenseId: string): boolean {
+  return licenseId.trim().startsWith("lic_");
+}
+
+/** Lê uma licença v2 e junta as credenciais (GET /v2/licenses/{id}/credentials). */
+async function fetchRtkLicenseV2(licenseId: string): Promise<NormalizedRtkLicense | null> {
+  const path = `/licenses/${encodeURIComponent(licenseId)}`;
+  const license = await rtkRequest("GET", path, { version: "v2" });
+  if (!license.ok) {
+    logRtkError({
+      event: "license.fetch_failed",
+      message: "Falha ao ler licença RTK (v2).",
+      httpStatus: license.status,
+      detail: `${license.error} (RTK-Request-Id: ${license.requestId ?? "—"})`,
+    });
+    return null;
+  }
+  const creds = await rtkRequest("GET", `${path}/credentials`, { version: "v2" });
+  return normalizeRtkLicense({
+    ...license.body,
+    credentials: creds.ok ? creds.body : null,
+  });
+}
+
 /** Lê a licença; as credenciais podem vir null logo após o provision. */
 export async function fetchRtkLicense(licenseId: string): Promise<NormalizedRtkLicense | null> {
+  if (isV2LicenseId(licenseId)) return fetchRtkLicenseV2(licenseId);
   const result = await rtkRequest("GET", `/licenses/${encodeURIComponent(licenseId)}`);
   if (!result.ok) {
     logRtkError({

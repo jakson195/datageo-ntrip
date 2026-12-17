@@ -14,17 +14,20 @@ export interface RtkPlanSpec {
   term?: "monthly" | "annual";
   termAmount?: number;
   trialDurationDays?: 7 | 14 | 30;
+  /** Prazo na API v2: meses (1–12) ou anos (gera expiresAt absoluto). */
+  v2Months?: number;
+  v2Years?: number;
 }
 
 const PAID_SPECS: Record<string, Omit<RtkPlanSpec, "product">> = {
-  mensal: { label: "monthly", term: "monthly", termAmount: 1 },
-  monthly: { label: "monthly", term: "monthly", termAmount: 1 },
-  trimestral: { label: "monthly", term: "monthly", termAmount: 3 },
-  quarterly: { label: "monthly", term: "monthly", termAmount: 3 },
-  anual: { label: "annual", term: "annual", termAmount: 1 },
-  annual: { label: "annual", term: "annual", termAmount: 1 },
-  quinquenal: { label: "annual", term: "annual", termAmount: 5 },
-  empresa: { label: "annual", term: "annual", termAmount: 1 },
+  mensal: { label: "monthly", term: "monthly", termAmount: 1, v2Months: 1 },
+  monthly: { label: "monthly", term: "monthly", termAmount: 1, v2Months: 1 },
+  trimestral: { label: "monthly", term: "monthly", termAmount: 3, v2Months: 3 },
+  quarterly: { label: "monthly", term: "monthly", termAmount: 3, v2Months: 3 },
+  anual: { label: "annual", term: "annual", termAmount: 1, v2Months: 12 },
+  annual: { label: "annual", term: "annual", termAmount: 1, v2Months: 12 },
+  quinquenal: { label: "annual", term: "annual", termAmount: 5, v2Years: 5 },
+  empresa: { label: "annual", term: "annual", termAmount: 1, v2Months: 12 },
 };
 
 function resolveTrialDays(): 7 | 14 | 30 {
@@ -49,4 +52,14 @@ export function mapPlanSlugToRtkApi(slug: string): RtkApiPlanLabel | null {
 
 export function isRtkProvisionablePlan(slug: string): boolean {
   return resolveRtkPlanSpec(slug) !== null;
+}
+
+/** Corpo de prazo para POST /v2/licenses, /extend e /convert. */
+export function v2TermBody(spec: RtkPlanSpec): { months: number } | { expiresAt: string } {
+  if (spec.v2Years) {
+    const end = new Date();
+    end.setUTCFullYear(end.getUTCFullYear() + spec.v2Years);
+    return { expiresAt: end.toISOString() };
+  }
+  return { months: spec.v2Months ?? 1 };
 }

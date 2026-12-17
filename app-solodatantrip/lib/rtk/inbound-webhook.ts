@@ -16,6 +16,7 @@ const POSITIVE_EVENTS = new Set([
   "license.updated",
   "license.created",
   "license.converted",
+  "license.extended",
 ]);
 
 const NEGATIVE_EVENTS: Record<string, RtkLicenseStatus> = {

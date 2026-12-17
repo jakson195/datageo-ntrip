@@ -3,7 +3,7 @@ import "server-only";
 import { randomUUID } from "crypto";
 import { getRtkConfig } from "./config";
 import { logRtkError } from "./logger";
-import { rtkRequest } from "./rtkdata-client";
+import { isV2LicenseId, rtkRequest } from "./rtkdata-client";
 
 export type RtkLicenseAction = "cancel" | "suspend" | "reactivate";
 
@@ -26,13 +26,18 @@ export async function callRtkLicenseAction(
     return { ok: false, error: "API RTK não configurada." };
   }
 
-  // A v1 exige Idempotency-Key em toda chamada que altera estado.
+  // Licenças v2 (lic_…) usam /v2; na v2 "cancel" se chama "end".
+  const v2 = isV2LicenseId(licenseId);
+  const remoteAction = v2 && action === "cancel" ? "end" : action;
+
+  // Toda chamada que altera estado leva Idempotency-Key.
   const result = await rtkRequest(
     "POST",
-    `/licenses/${encodeURIComponent(licenseId)}/${action}`,
+    `/licenses/${encodeURIComponent(licenseId)}/${remoteAction}`,
     {
-      body: reason ? { reason } : {},
+      body: !v2 && reason ? { reason } : {},
       idempotencyKey: idempotencyKey ?? `${action}:${licenseId}:${randomUUID()}`,
+      version: v2 ? "v2" : "v1",
     },
   );
 
