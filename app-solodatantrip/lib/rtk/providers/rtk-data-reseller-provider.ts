@@ -1,290 +1,113 @@
 import "server-only";
 
-import { randomUUID } from "crypto";
-import { noStoreFetch } from "@/lib/http";
 import { getRtkConfig } from "../config";
+import { isRemoteRtkLicense } from "../license-lifecycle";
+import { logRtkError, logRtkRequest, logRtkResponse } from "../logger";
+import { resolveRtkPlanSpec } from "../plan-map";
 import {
-  logRtkError,
-  logRtkRequest,
-  logRtkResponse,
-  logRtkValidationFailure,
-} from "../logger";
-import type {
-  CreateRtkLicenseResult,
-  RtkApiMode,
-  RtkLicenseRecord,
-  RtkProvisionApiResponse,
-} from "../types";
+  fetchRtkLicense,
+  normalizeRtkLicense,
+  rtkRequest,
+  toLicenseRecord,
+  waitForRtkCredentials,
+  type RtkHttpResult,
+} from "../rtkdata-client";
+import type { CreateRtkLicenseResult, RtkErrorCode } from "../types";
 import type { RtkProvider, RtkProvisionParams, RtkRenewParams } from "./types";
 
-const VALID_MODES: RtkApiMode[] = ["test", "production"];
-const REQUEST_TIMEOUT_MS = 60_000;
-const MAX_RETRIES = 3;
-const RETRY_BASE_MS = 1_000;
+/** Respostas do /renew que indicam licença que não dá mais para renovar. */
+const RENEW_FALLBACK_STATUSES = new Set([400, 404, 410, 422]);
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function normalizeMode(raw: string | undefined): RtkApiMode | null {
-  if (!raw) return null;
-  const normalized = raw.trim().toLowerCase();
-  if (normalized === "test" || normalized === "sandbox") return "test";
-  if (normalized === "production" || normalized === "prod") return "production";
-  return null;
-}
-
-function parseExpiresAt(raw: number | undefined): string | null {
-  if (typeof raw !== "number" || raw <= 0) return null;
-  const ms = raw > 1_000_000_000_000 ? raw : raw * 1000;
-  return new Date(ms).toISOString();
-}
-
-function mapHttpError(
-  status: number,
-  body: RtkProvisionApiResponse,
+function failure(
+  result: Extract<RtkHttpResult, { ok: false }>,
+  action: string,
 ): CreateRtkLicenseResult {
-  const detail = body.error || body.message;
+  let code: RtkErrorCode;
+  let message: string;
 
-  if (status === 401) {
-    logRtkError({
-      event: "provision.unauthorized",
-      message: "Token RTK inválido ou expirado.",
-      httpStatus: status,
-      code: "UNAUTHORIZED",
-      detail,
-    });
-    return {
-      ok: false,
-      error: "Token de autenticação RTK inválido.",
-      code: "UNAUTHORIZED",
-      httpStatus: status,
-    };
+  if (result.network) {
+    code = "NETWORK_ERROR";
+    message = "Não foi possível contactar o servidor RTK. Tente novamente em instantes.";
+  } else if (result.status === 401) {
+    code = "UNAUTHORIZED";
+    message = "Chave da API RTK inválida ou expirada.";
+  } else if (result.status === 403) {
+    code = "FORBIDDEN";
+    message = result.error.includes("ip_not_allowed")
+      ? "IP do servidor não está na lista permitida da chave RTK."
+      : "A chave RTK não tem permissão para esta operação.";
+  } else if (result.status === 409) {
+    code = "VALIDATION_ERROR";
+    message = "Operação RTK já em andamento ou repetida. Aguarde e tente novamente.";
+  } else if (result.status === 429) {
+    code = "RATE_LIMITED";
+    message = "Limite de requisições da API RTK atingido. Tente em instantes.";
+  } else if ((result.status ?? 0) >= 500) {
+    code = "EXTERNAL_ERROR";
+    message = "Erro no serviço RTK externo. Tente novamente em instantes.";
+  } else {
+    code = "VALIDATION_ERROR";
+    message = result.error || "Não foi possível concluir a operação RTK.";
   }
 
-  if (status === 403) {
-    logRtkError({
-      event: "provision.forbidden",
-      message: "Sem permissão para provisionar licenças RTK.",
-      httpStatus: status,
-      code: "FORBIDDEN",
-      detail,
-    });
-    return {
-      ok: false,
-      error: "Sem permissão para provisionar licenças RTK.",
-      code: "FORBIDDEN",
-      httpStatus: status,
-    };
-  }
-
-  if (status >= 500) {
-    logRtkError({
-      event: "provision.external_error",
-      message: "Erro no servidor RTK externo.",
-      httpStatus: status,
-      code: "EXTERNAL_ERROR",
-      detail,
-    });
-    return {
-      ok: false,
-      error: "Erro no serviço RTK externo. Tente novamente em instantes.",
-      code: "EXTERNAL_ERROR",
-      httpStatus: status,
-    };
-  }
-
-  return {
-    ok: false,
-    error: detail || "Não foi possível provisionar a licença RTK.",
-    code: "VALIDATION_ERROR",
-    httpStatus: status,
-  };
-}
-
-function validateApiResponse(
-  body: RtkProvisionApiResponse,
-  fallbackPlan: string,
-): RtkLicenseRecord | null {
-  if (body.ok !== true) {
-    logRtkValidationFailure({ reason: "ok !== true", body: body as Record<string, unknown> });
-    return null;
-  }
-
-  if (body.status !== "active") {
-    logRtkValidationFailure({
-      reason: `status inválido: ${body.status ?? "undefined"}`,
-      body: body as Record<string, unknown>,
-    });
-    return null;
-  }
-
-  const mode = normalizeMode(body.mode);
-  if (!mode || !VALID_MODES.includes(mode)) {
-    logRtkValidationFailure({
-      reason: `mode inválido: ${body.mode ?? "undefined"}`,
-      body: body as Record<string, unknown>,
-    });
-    return null;
-  }
-
-  const creds = body.credentials;
-  if (!creds?.username || !creds?.password || !creds?.server) {
-    logRtkValidationFailure({
-      reason: "credenciais incompletas",
-      body: body as Record<string, unknown>,
-    });
-    return null;
-  }
-
-  return {
-    licenseId: body.license_id ?? "",
-    plan: body.plan ?? fallbackPlan,
-    status: "active",
-    mode,
-    expiresAt: parseExpiresAt(body.expires_at),
-    credentials: {
-      username: creds.username,
-      password: creds.password,
-      server: creds.server,
-      port: String(creds.port ?? 2101),
-      mountpoint: creds.mountpoint?.trim() || "AUTO",
-    },
-  };
-}
-
-async function executeProvisionRequest(
-  params: RtkProvisionParams,
-): Promise<CreateRtkLicenseResult> {
-  const config = getRtkConfig();
-  if (!config.apiKey) {
-    return {
-      ok: false,
-      error: "Provisionamento RTK não configurado no servidor.",
-      code: "NOT_CONFIGURED",
-    };
-  }
-
-  logRtkRequest({
-    url: config.apiUrl,
-    plan: params.plan,
-    customerEmail: params.customerEmail,
-    customerName: params.customerName,
-    idempotencyKey: params.idempotencyKey,
-    environment: config.environment,
+  logRtkError({
+    event: `${action}.failed`,
+    message,
+    httpStatus: result.status,
+    code,
+    detail: `${result.error} (RTK-Request-Id: ${result.requestId ?? "—"})`,
   });
 
-  const startedAt = Date.now();
-  let response: Response;
+  return { ok: false, error: message, code, httpStatus: result.status };
+}
 
-  try {
-    response = await noStoreFetch(config.apiUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        plan: params.plan,
-        idempotency_key: params.idempotencyKey,
-        ...(params.username ? { username: params.username } : {}),
-        customer: {
-          email: params.customerEmail,
-          name: params.customerName,
-          country: params.country ?? config.defaultCountry,
-        },
-        max_connections: params.maxConnections ?? config.defaultMaxConnections,
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (error) {
-    logRtkError({
-      event: "provision.network_error",
-      message: "Falha de rede ao contactar API RTK.",
-      code: "NETWORK_ERROR",
-      detail: error instanceof Error ? error.message : String(error),
-    });
-    return {
-      ok: false,
-      error: "Não foi possível contactar o servidor RTK. Tente novamente em instantes.",
-      code: "NETWORK_ERROR",
-    };
+async function finalizeLicense(
+  body: Record<string, unknown>,
+  planLabel: string,
+  fallbackLicenseId?: string,
+): Promise<CreateRtkLicenseResult> {
+  let normalized = normalizeRtkLicense(body);
+  if (!normalized && fallbackLicenseId) {
+    normalized = await fetchRtkLicense(fallbackLicenseId);
   }
 
-  const durationMs = Date.now() - startedAt;
-  let body: RtkProvisionApiResponse;
-
-  try {
-    body = (await response.json()) as RtkProvisionApiResponse;
-  } catch {
+  if (!normalized) {
+    logRtkError({
+      event: "license.invalid_response",
+      message: "Resposta da API RTK sem id de licença.",
+      detail: JSON.stringify(body).slice(0, 500),
+    });
     return {
       ok: false,
-      error: "Resposta inválida do servidor RTK.",
+      error: "Resposta inesperada da API RTK.",
       code: "INVALID_RESPONSE",
-      httpStatus: response.status,
     };
   }
 
-  logRtkResponse({
-    httpStatus: response.status,
-    ok: Boolean(body.ok),
-    licenseId: body.license_id,
-    status: body.status,
-    mode: body.mode,
-    replayed: body.replayed,
-    durationMs,
-  });
-
-  if (!response.ok || body.ok !== true) {
-    return mapHttpError(response.status, body);
+  // As credenciais podem vir null se o caster não respondeu naquele instante.
+  if (!normalized.credentials) {
+    const refreshed = await waitForRtkCredentials(normalized.licenseId);
+    if (refreshed?.credentials) normalized = refreshed;
   }
 
-  const license = validateApiResponse(body, params.plan);
-  if (!license) {
+  if (!normalized.credentials) {
+    logRtkError({
+      event: "license.credentials_pending",
+      message: "Licença criada, mas credenciais ainda indisponíveis.",
+      detail: normalized.licenseId,
+    });
     return {
       ok: false,
-      error: "Resposta da API RTK não passou na validação de segurança.",
-      code: "VALIDATION_ERROR",
-      httpStatus: response.status,
+      error:
+        "Licença criada na RTKdata, mas as credenciais ainda não ficaram prontas. Tente novamente em alguns instantes.",
+      code: "EXTERNAL_ERROR",
     };
   }
 
-  return { ok: true, data: license, replayed: body.replayed };
-}
-
-async function withRetry(
-  fn: () => Promise<CreateRtkLicenseResult>,
-): Promise<CreateRtkLicenseResult> {
-  let lastResult: CreateRtkLicenseResult | null = null;
-
-  for (let attempt = 1; attempt <= MAX_RETRIES; attempt += 1) {
-    const result = await fn();
-    lastResult = result;
-
-    if (result.ok) return result;
-
-    const retryable =
-      result.code === "EXTERNAL_ERROR" ||
-      result.code === "NETWORK_ERROR" ||
-      (result.httpStatus !== undefined && result.httpStatus >= 500);
-
-    if (!retryable || attempt === MAX_RETRIES) return result;
-
-    logRtkError({
-      event: "provision.retry",
-      message: `Tentativa ${attempt}/${MAX_RETRIES} falhou. Retentando…`,
-      code: result.code,
-      httpStatus: result.httpStatus,
-      detail: result.error,
-    });
-
-    await sleep(RETRY_BASE_MS * attempt);
-  }
-
-  return lastResult ?? {
-    ok: false,
-    error: "Falha desconhecida no provisionamento RTK.",
-    code: "EXTERNAL_ERROR",
+  const status = normalized.status === "pending" ? "active" : normalized.status;
+  return {
+    ok: true,
+    data: toLicenseRecord({ ...normalized, status, credentials: normalized.credentials }, planLabel),
   };
 }
 
@@ -292,18 +115,85 @@ export class RtkDataResellerProvider implements RtkProvider {
   readonly name = "rtkdata-reseller";
 
   async provision(params: RtkProvisionParams): Promise<CreateRtkLicenseResult> {
-    return withRetry(() => executeProvisionRequest(params));
+    const spec = resolveRtkPlanSpec(params.plan);
+    if (!spec) {
+      return {
+        ok: false,
+        error: `Plano "${params.plan}" não é suportado pela API RTKdata.`,
+        code: "VALIDATION_ERROR",
+      };
+    }
+
+    const config = getRtkConfig();
+    const body: Record<string, unknown> = {
+      customerName: params.customerName,
+      customerEmail: params.customerEmail,
+      product: spec.product,
+    };
+    if (params.customerReference) body.customerReference = params.customerReference;
+
+    if (spec.product === "ntrip_demo") {
+      body.trialDurationDays = spec.trialDurationDays ?? 30;
+    } else {
+      body.seats = params.maxConnections ?? config.defaultMaxConnections;
+      body.term = spec.term;
+      body.termAmount = spec.termAmount ?? 1;
+    }
+
+    logRtkRequest({
+      url: `${config.apiBaseUrl}/provision`,
+      plan: `${params.plan} → ${spec.product}${spec.term ? ` ${spec.term}×${spec.termAmount}` : ""}`,
+      customerEmail: params.customerEmail,
+      customerName: params.customerName,
+      idempotencyKey: params.idempotencyKey,
+      environment: config.environment,
+    });
+
+    const startedAt = Date.now();
+    const result = await rtkRequest("POST", "/provision", {
+      body,
+      idempotencyKey: params.idempotencyKey,
+      timeoutMs: 60_000,
+    });
+
+    logRtkResponse({
+      httpStatus: result.status ?? 0,
+      ok: result.ok,
+      licenseId: result.ok ? (normalizeRtkLicense(result.body)?.licenseId ?? undefined) : undefined,
+      durationMs: Date.now() - startedAt,
+    });
+
+    if (!result.ok) return failure(result, "provision");
+    return finalizeLicense(result.body, spec.label);
   }
 
   async renew(params: RtkRenewParams): Promise<CreateRtkLicenseResult> {
-    return this.provision({
-      customerName: params.customerName,
-      customerEmail: params.customerEmail,
-      plan: params.plan,
-      idempotencyKey: params.idempotencyKey || randomUUID(),
-      username: params.username,
-      country: params.country,
-      maxConnections: params.maxConnections,
-    });
+    const spec = resolveRtkPlanSpec(params.plan);
+    const previous = params.previousLicenseId?.trim() || null;
+
+    if (spec && spec.label !== "trial" && previous && isRemoteRtkLicense(previous)) {
+      // POST /licenses/{id}/renew não tem corpo; renova pelo prazo atual da licença.
+      const result = await rtkRequest(
+        "POST",
+        `/licenses/${encodeURIComponent(previous)}/renew`,
+        { idempotencyKey: params.idempotencyKey },
+      );
+
+      if (result.ok) return finalizeLicense(result.body, spec.label, previous);
+
+      if (!result.status || !RENEW_FALLBACK_STATUSES.has(result.status)) {
+        return failure(result, "renew");
+      }
+
+      logRtkError({
+        event: "renew.fallback_provision",
+        message: "Licença anterior não pode ser renovada; criando uma nova.",
+        httpStatus: result.status,
+        detail: `${previous}: ${result.error}`,
+      });
+      return this.provision({ ...params, idempotencyKey: `${params.idempotencyKey}:new` });
+    }
+
+    return this.provision(params);
   }
 }

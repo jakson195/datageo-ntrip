@@ -1,8 +1,9 @@
 import "server-only";
 
-import { noStoreFetch } from "@/lib/http";
+import { randomUUID } from "crypto";
 import { getRtkConfig } from "./config";
 import { logRtkError } from "./logger";
+import { rtkRequest } from "./rtkdata-client";
 
 export type RtkLicenseAction = "cancel" | "suspend" | "reactivate";
 
@@ -11,67 +12,45 @@ export function isRemoteRtkLicense(licenseId: string): boolean {
   return id.length > 0 && !id.startsWith("local-");
 }
 
-function licenseActionUrl(licenseId: string, action: RtkLicenseAction): string {
-  const base = getRtkConfig().apiBaseUrl.replace(/\/$/, "");
-  return `${base}/licenses/${encodeURIComponent(licenseId)}/${action}`;
-}
-
 export async function callRtkLicenseAction(
   licenseId: string,
   action: RtkLicenseAction,
   reason?: string,
+  idempotencyKey?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!isRemoteRtkLicense(licenseId)) {
     return { ok: true };
   }
 
-  const config = getRtkConfig();
-  if (!config.apiKey) {
+  if (!getRtkConfig().apiKey) {
     return { ok: false, error: "API RTK não configurada." };
   }
 
-  const url = licenseActionUrl(licenseId, action);
+  // A v1 exige Idempotency-Key em toda chamada que altera estado.
+  const result = await rtkRequest(
+    "POST",
+    `/licenses/${encodeURIComponent(licenseId)}/${action}`,
+    {
+      body: reason ? { reason } : {},
+      idempotencyKey: idempotencyKey ?? `${action}:${licenseId}:${randomUUID()}`,
+    },
+  );
 
-  try {
-    const response = await noStoreFetch(url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(reason ? { reason } : {}),
-      signal: AbortSignal.timeout(30_000),
-    });
+  if (result.ok) return { ok: true };
 
-    if (response.ok) return { ok: true };
+  logRtkError({
+    event: `license.${action}_failed`,
+    message: `Falha ao ${action} licença RTK.`,
+    httpStatus: result.status,
+    detail: `${licenseId}: ${result.error} (RTK-Request-Id: ${result.requestId ?? "—"})`,
+  });
 
-    let detail = "";
-    try {
-      const body = (await response.json()) as { error?: string; message?: string };
-      detail = body.error || body.message || "";
-    } catch {
-      detail = await response.text().catch(() => "");
-    }
-
-    logRtkError({
-      event: `license.${action}_failed`,
-      message: `Falha ao ${action} licença RTK.`,
-      httpStatus: response.status,
-      detail: detail || licenseId,
-    });
-
-    return {
-      ok: false,
-      error: detail || `Não foi possível ${action} a licença RTK (HTTP ${response.status}).`,
-    };
-  } catch (error) {
-    logRtkError({
-      event: `license.${action}_network_error`,
-      message: `Erro de rede ao ${action} licença RTK.`,
-      detail: error instanceof Error ? error.message : String(error),
-    });
-    return { ok: false, error: "Falha de rede ao contactar API RTK." };
-  }
+  return {
+    ok: false,
+    error: result.network
+      ? "Falha de rede ao contactar API RTK."
+      : result.error || `Não foi possível ${action} a licença RTK (HTTP ${result.status}).`,
+  };
 }
 
 export async function cancelRemoteRtkLicense(

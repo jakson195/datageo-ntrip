@@ -5,22 +5,20 @@ import type { CreateRtkLicenseResult, RtkLicenseRecord } from "../types";
 export interface RtkProvisionParams {
   customerName: string;
   customerEmail: string;
+  /** Slug interno do plano (trial, mensal, trimestral, anual, quinquenal, empresa). */
   plan: string;
   idempotencyKey: string;
+  /** Referência do cliente na loja (ex.: DATAGEONTRIP-<userId>). */
+  customerReference?: string;
+  /** Mantido por compatibilidade; a API v1 atual não recebe username. */
   username?: string;
   country?: string;
+  /** Número de streams (seats) da licença paga. */
   maxConnections?: number;
 }
 
-export interface RtkRenewParams {
-  customerName: string;
-  customerEmail: string;
-  plan: string;
+export interface RtkRenewParams extends RtkProvisionParams {
   previousLicenseId: string | null;
-  idempotencyKey: string;
-  username?: string;
-  country?: string;
-  maxConnections?: number;
 }
 
 export interface RtkProvider {

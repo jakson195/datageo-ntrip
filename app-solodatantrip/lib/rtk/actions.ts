@@ -15,6 +15,7 @@ import { checkRateLimit } from "@/lib/rtk/rate-limit";
 import { assertTrialNotDuplicated, emailHasTrialLicense } from "@/lib/rtk/trial-registry";
 import { trialRegistryRepository } from "@/lib/db/repositories/trial-registry.repository";
 import { rtkProviderService } from "@/lib/rtk/providers/rtk-provider-service";
+import { rtkCustomerReference } from "@/lib/rtk/config";
 import type { RtkPublicCredentials } from "@/lib/rtk/types";
 import { buildWebhookEvent, rtkWebhookRegistry } from "@/lib/rtk/webhooks";
 import { ntripSubscriptionActivationService } from "@/lib/ntrip/subscription-activation.service";
@@ -137,8 +138,7 @@ export async function createRtkLicenseAction(
     const creds = getDecryptedNtripCredentials(saved);
     const updatedSession = storedUserToSession(saved);
     await refreshSession(updatedSession);
-    revalidatePath("/area-cliente/credenciais");
-  revalidatePath("/area-cliente/assinatura");
+      revalidatePath("/area-cliente/credenciais");
     revalidatePath("/area-cliente/assinatura");
 
     return {
@@ -177,6 +177,8 @@ export async function createRtkLicenseAction(
     auth.session.name,
     auth.session.email,
     selectedPlan,
+    undefined,
+    rtkCustomerReference(auth.session.id),
   );
 
   if (!result.ok) {
@@ -290,6 +292,8 @@ export async function renewRtkLicenseAction(
     auth.session.email,
     auth.stored.rtkLicenseId ?? auth.stored.rtkLicense?.licenseId ?? null,
     selectedPlan,
+    undefined,
+    rtkCustomerReference(auth.session.id),
   );
 
   if (!result.ok) {

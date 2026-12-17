@@ -11,6 +11,10 @@ import {
 } from "@/lib/db/repositories/ntrip-subscription.repository";
 import { appendRtkAuditLog } from "@/lib/rtk/audit-log";
 import { rtkProviderService } from "@/lib/rtk/providers/rtk-provider-service";
+import { rtkCustomerReference } from "@/lib/rtk/config";
+import { isRemoteRtkLicense } from "@/lib/rtk/license-lifecycle";
+import { mapPlanSlugToRtkApi } from "@/lib/rtk/plan-map";
+import { rtkLicenseRepository } from "@/lib/db/repositories/rtk-license.repository";
 import type { RtkLicenseRecord, RtkPublicCredentials } from "@/lib/rtk/types";
 import { encryptRtkSecret } from "@/lib/rtk/crypto";
 import { saveRtkLicenseForUser } from "@/lib/users-store";
@@ -44,11 +48,39 @@ async function resolveLicenseRecord(
   plan: { slug: string; durationDays: number },
 ): Promise<{ ok: true; license: RtkLicenseRecord } | { ok: false; error: string }> {
   if (rtkProviderService.isConfigured()) {
+    const idempotencyKey =
+      input.idempotencyKey ?? buildIdempotencyKey(input.userId, plan.slug, input.source);
+    const reference = rtkCustomerReference(input.userId);
+
+    // Pagamento de quem já tem licença paga do mesmo tipo: renova a licença
+    // existente na RTKdata em vez de criar outra (evita cobrança em dobro).
+    const requestedLabel = mapPlanSlugToRtkApi(plan.slug);
+    const current = await rtkLicenseRepository.findPrimaryByUserId(input.userId);
+    if (
+      current &&
+      requestedLabel &&
+      requestedLabel !== "trial" &&
+      isRemoteRtkLicense(current.licenseId) &&
+      mapPlanSlugToRtkApi(current.plan) === requestedLabel
+    ) {
+      const renewed = await rtkProviderService.renewLicense(
+        user.name,
+        user.email,
+        current.licenseId,
+        plan.slug,
+        idempotencyKey,
+        reference,
+      );
+      if (!renewed.ok) return { ok: false, error: renewed.error };
+      return { ok: true, license: renewed.data };
+    }
+
     const provisioned = await rtkProviderService.createLicense(
       user.name,
       user.email,
       plan.slug,
-      input.idempotencyKey ?? buildIdempotencyKey(input.userId, plan.slug, input.source),
+      idempotencyKey,
+      reference,
     );
     if (!provisioned.ok) {
       return { ok: false, error: provisioned.error };
