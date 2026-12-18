@@ -5,6 +5,7 @@ type CoverageMapEmbedProps = {
   className?: string;
   center?: [number, number];
   zoom?: number;
+  ctas?: boolean;
 };
 
 export function CoverageMapEmbed({
@@ -12,13 +13,13 @@ export function CoverageMapEmbed({
   className = "",
   center,
   zoom,
+  ctas = true,
 }: CoverageMapEmbedProps) {
   const src = buildCoverageEmbedUrl({
-    theme: "dark",
-    lang: "pt",
     color: "00C8F0",
     zoom: zoom ?? (compact ? 3 : 3.5),
-    center: center ?? [-14, -54],
+    center,
+    ctas,
   });
 
   const heightClass = compact
@@ -33,6 +34,8 @@ export function CoverageMapEmbed({
         src={src}
         title="Mapa de cobertura RTK"
         loading="lazy"
+        allow="geolocation"
+        referrerPolicy="strict-origin-when-cross-origin"
         className="h-full w-full border-0"
         allowFullScreen
       />

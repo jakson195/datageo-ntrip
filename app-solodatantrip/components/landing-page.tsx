@@ -80,7 +80,7 @@ export function LandingPage() {
                   href="/cobertura"
                   className="mt-3 inline-block text-sm text-brand-geo hover:underline"
                 >
-                  Mais sobre a cobertura →
+                  Abrir mapa em tela cheia →
                 </Link>
               </div>
             </div>
