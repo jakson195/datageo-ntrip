@@ -73,12 +73,14 @@ export function LandingPage() {
                 <p className="text-xs font-medium uppercase tracking-wider text-brand-geo">
                   Mapa de cobertura
                 </p>
-                <CoverageMapViewport compact />
+                <div className="mt-4">
+                  <CoverageMapViewport compact />
+                </div>
                 <Link
                   href="/cobertura"
                   className="mt-3 inline-block text-sm text-brand-geo hover:underline"
                 >
-                  Abrir mapa em tela cheia →
+                  Mais sobre a cobertura →
                 </Link>
               </div>
             </div>

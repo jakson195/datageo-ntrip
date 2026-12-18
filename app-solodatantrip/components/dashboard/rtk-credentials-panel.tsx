@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { SessionUser } from "@/lib/auth";
 import { CopyField } from "./copy-field";
+import { INTEGRATION_GUIDES } from "@/lib/integration-guides";
 
 function formatExpiry(iso: string | null): string {
   if (!iso) return "—";
@@ -271,6 +272,44 @@ export function RtkCredentialsPanel({ user }: { user: SessionUser }) {
           <CopyField label="Porta" value={user.ntrip.port} />
           <CopyField label="Ponto de montagem" value={user.ntrip.mountpoint} />
         </div>
+      </section>
+
+      <section className="rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-[#111827]">Como configurar meu equipamento</h2>
+            <p className="mt-1 text-sm text-[#6b7280]">
+              Passo a passo para colocar os dados acima no seu receptor, drone ou app.
+            </p>
+          </div>
+          <Link
+            href="/integracao"
+            target="_blank"
+            className="rounded-lg bg-[#1d6ecf] px-4 py-2 text-sm font-medium text-white hover:bg-[#185ab0]"
+          >
+            Ver todos os guias
+          </Link>
+        </div>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          {INTEGRATION_GUIDES.map((guide) => (
+            <Link
+              key={guide.slug}
+              href={`/integracao/${guide.slug}`}
+              target="_blank"
+              className="rounded-lg border border-[#e5e7eb] px-4 py-3 transition hover:border-[#1d6ecf] hover:bg-[#f0f7ff]"
+            >
+              <span className="block font-medium text-[#111827]">{guide.title}</span>
+              <span className="mt-0.5 block text-xs text-[#6b7280]">{guide.short}</span>
+            </Link>
+          ))}
+        </div>
+        <p className="mt-4 text-xs text-[#6b7280]">
+          Não fixou?{" "}
+          <Link href="/solucao-de-problemas" target="_blank" className="text-[#1d6ecf] hover:underline">
+            Veja a solução de problemas
+          </Link>
+          .
+        </p>
       </section>
     </div>
   );
