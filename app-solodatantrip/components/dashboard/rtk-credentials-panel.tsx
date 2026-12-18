@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { SessionUser } from "@/lib/auth";
 import { CopyField } from "./copy-field";
@@ -21,21 +20,11 @@ function formatExpiry(iso: string | null): string {
 }
 
 /**
- * A RTKdata não permite trocar usuário/senha de uma licença depois de criada.
- * Editar aqui mudaria só o banco do site e quebraria a conexão do cliente,
- * então a edição fica desligada.
+ * Usuário e senha NTRIP vêm da RTKdata e não podem ser trocados depois que a
+ * licença é criada; por isso o painel só mostra e copia as credenciais.
  */
-const CREDENTIAL_EDIT_ENABLED = false;
-
 export function RtkCredentialsPanel({ user }: { user: SessionUser }) {
-  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [username, setUsername] = useState(user.ntrip.username);
-  const [password, setPassword] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const pending = !user.credentialsActive || user.ntrip.username === "NONE";
 
@@ -63,51 +52,6 @@ export function RtkCredentialsPanel({ user }: { user: SessionUser }) {
         ? "bg-red-100 text-red-800"
         : "bg-slate-100 text-slate-700";
   const displayPassword = showPassword ? user.ntrip.password : "••••••••••••";
-
-  async function handleSaveCredentials(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-    setNotice(null);
-
-    try {
-      const payload: { username?: string; password?: string } = {};
-      if (username.trim() && username.trim() !== user.ntrip.username) {
-        payload.username = username.trim();
-      }
-      if (password.trim()) {
-        payload.password = password.trim();
-      }
-
-      if (!payload.username && !payload.password) {
-        setError("Altere o usuário RTK e/ou informe uma nova senha RTK.");
-        setSaving(false);
-        return;
-      }
-
-      const res = await fetch("/api/client/rtk-credentials", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = (await res.json()) as { error?: string; message?: string; ntrip?: SessionUser["ntrip"] };
-
-      if (!res.ok) {
-        setError(data.error ?? "Não foi possível salvar.");
-        return;
-      }
-
-      setNotice(data.message ?? "Credenciais RTK atualizadas.");
-      if (data.ntrip?.username) setUsername(data.ntrip.username);
-      setPassword("");
-      setEditing(false);
-      router.refresh();
-    } catch {
-      setError("Erro de conexão. Tente novamente.");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   return (
     <div className="space-y-6">
@@ -172,70 +116,8 @@ export function RtkCredentialsPanel({ user }: { user: SessionUser }) {
               Informe usuário e senha no rover, controlador DJI, Emlid ou outro receptor GNSS.
             </p>
           </div>
-          {!pending && CREDENTIAL_EDIT_ENABLED ? (
-            <button
-              type="button"
-              onClick={() => {
-                setEditing((v) => !v);
-                setError(null);
-                setNotice(null);
-              }}
-              className="rounded-lg border border-[#1d6ecf] px-4 py-2 text-sm font-medium text-[#1d6ecf] hover:bg-[#f0f7ff]"
-            >
-              {editing ? "Cancelar edição" : "Alterar usuário/senha RTK"}
-            </button>
-          ) : null}
         </div>
 
-        {notice ? (
-          <p className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            {notice}
-          </p>
-        ) : null}
-        {error ? (
-          <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </p>
-        ) : null}
-
-        {editing && !pending && CREDENTIAL_EDIT_ENABLED ? (
-          <form onSubmit={handleSaveCredentials} className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="rtk-username" className="block text-xs font-semibold uppercase text-[#6b7280]">
-                Novo usuário RTK
-              </label>
-              <input
-                id="rtk-username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#d1d5db] bg-white px-3 py-2 font-mono text-sm text-[#111827] placeholder:text-[#9ca3af]"
-                placeholder="usuario_rtk"
-              />
-            </div>
-            <div>
-              <label htmlFor="rtk-password" className="block text-xs font-semibold uppercase text-[#6b7280]">
-                Nova senha RTK
-              </label>
-              <input
-                id="rtk-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#d1d5db] bg-white px-3 py-2 font-mono text-sm text-[#111827] placeholder:text-[#9ca3af]"
-                placeholder="Deixe em branco para manter a atual"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded-lg bg-[#0f2848] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-              >
-                {saving ? "Salvando…" : "Salvar credenciais RTK"}
-              </button>
-            </div>
-          </form>
-        ) : (
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <CopyField label="Usuário RTK" value={user.ntrip.username} />
             <div className="rounded-xl border border-[#e5e7eb] bg-[#f9fafb] p-4">
@@ -259,7 +141,13 @@ export function RtkCredentialsPanel({ user }: { user: SessionUser }) {
               </div>
             </div>
           </div>
-        )}
+          <p className="mt-4 text-xs text-[#6b7280]">
+            Usuário e senha são gerados pela rede RTK e não podem ser alterados. Precisa de ajuda?{" "}
+            <Link href="/area-cliente/suporte" className="text-[#1d6ecf] hover:underline">
+              Fale com o suporte
+            </Link>
+            .
+          </p>
       </section>
 
       <section className="rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-sm sm:p-8">
