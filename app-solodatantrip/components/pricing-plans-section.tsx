@@ -1,9 +1,9 @@
 import { HardNavLink } from "./hard-nav-link";
 import {
-  compareMonthlyPriceBrl,
   formatPlanBrl,
   MARKETING_PLANS,
-  monthlyPriceBrl,
+  MONTHLY_REFERENCE_BRL,
+  savingsPercent,
 } from "@/lib/plans-catalog";
 
 export function PricingPlansSection() {
@@ -15,15 +15,15 @@ export function PricingPlansSection() {
             Escolha seu plano de assinatura RTK
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-muted">
-            Obtenha o melhor custo-benefício para dados de alta precisão. Valores convertidos de
-            USD para BRL (câmbio × 6).
+            Correção RTK centimétrica sem base própria. Preços em reais — pague por PIX ou cartão
+            de crédito e receba as credenciais na hora.
           </p>
         </div>
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {MARKETING_PLANS.map((plan) => {
-            const monthly = monthlyPriceBrl(plan);
-            const compare = compareMonthlyPriceBrl(plan);
+            const monthly = plan.monthlyBrl;
+            const savings = savingsPercent(plan);
             const isPopular = plan.highlight;
             const isEnterprise = monthly == null;
 
@@ -64,13 +64,16 @@ export function PricingPlansSection() {
                   <div className="min-h-[5.5rem]">
                     {!isEnterprise && monthly != null && (
                       <>
-                        <p
-                          className={`text-sm line-through ${
-                            isPopular ? "text-white/65" : "text-[#94a3b8]"
-                          }`}
-                        >
-                          {formatPlanBrl(compare)}
-                        </p>
+                        {savings ? (
+                          <p className={`text-sm ${isPopular ? "text-white/65" : "text-[#94a3b8]"}`}>
+                            <span className="line-through">{formatPlanBrl(MONTHLY_REFERENCE_BRL)}</span>{" "}
+                            <span className={`font-semibold ${isPopular ? "text-brand-ntrip" : "text-emerald-600"}`}>
+                              −{savings}%
+                            </span>
+                          </p>
+                        ) : (
+                          <p className="text-sm">&nbsp;</p>
+                        )}
                         <p className="mt-1 flex flex-wrap items-baseline gap-1">
                           <span className="text-4xl font-extrabold tracking-tight">
                             {formatPlanBrl(monthly)}

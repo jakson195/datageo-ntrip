@@ -43,7 +43,7 @@ export function LandingPage() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold uppercase tracking-widest text-brand-geo">
-                Módulos activos
+                Módulos ativos
               </p>
               <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
                 Rede NTRIP + dashboard
@@ -52,14 +52,14 @@ export function LandingPage() {
             <div className="mt-12 grid gap-12 lg:grid-cols-2 lg:items-start">
               <div>
                 <p className="text-muted leading-relaxed">
-                  Caster NTRIP com credenciais no painel, mapa de cobertura interactivo e
+                  Caster NTRIP com credenciais no painel, mapa de cobertura interativo e
                   suporte para drones, máquinas e receptores GNSS em tempo real.
                 </p>
                 <ul className="mt-8 space-y-3 text-sm">
                   {[
                     "Protocolo NTRIP padrão de mercado",
                     "Suporte multi-constelação (GPS, GLONASS, Galileo, BeiDou)",
-                    "Planos diário, semanal e mensal",
+                    "Planos mensal, trimestral, anual e de 5 anos",
                     "Mapa de cobertura interativo",
                   ].map((item) => (
                     <li key={item} className="flex gap-3">
@@ -113,7 +113,7 @@ export function LandingPage() {
                 Comece com trial grátis de 30 dias
               </h2>
               <p className="mx-auto mt-4 max-w-lg text-muted">
-                Crie a conta, teste o caster NTRIP na sua região e aceda às credenciais no
+                Crie a conta, teste o caster NTRIP na sua região e acesse as credenciais no
                 painel. Sem cartão de crédito no trial.
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -137,9 +137,9 @@ export function LandingPage() {
           <p>
             © {new Date().getFullYear()}{" "}
             <span className="brand-wordmark brand-wordmark-on-dark">
-              <span className="brand-data">Data</span>
-              <span className="brand-geo">Geo</span>
-              <span className="brand-ntrip">NTrip</span>
+              <span className="brand-data">DATA</span>
+              <span className="brand-geo">GEO</span>
+              <span className="brand-ntrip">NTRIP</span>
             </span>
             . Todos os direitos reservados.
           </p>
@@ -150,11 +150,17 @@ export function LandingPage() {
             <Link href="#diferenciais" className="hover:text-foreground">
               Diferenciais
             </Link>
-            <Link href="#ntrip" className="hover:text-foreground">
-              NTRIP
-            </Link>
             <Link href="/cobertura" className="hover:text-foreground">
               Cobertura
+            </Link>
+            <Link href="/integracao" className="hover:text-foreground">
+              Integração
+            </Link>
+            <Link href="#planos" className="hover:text-foreground">
+              Planos
+            </Link>
+            <Link href="/recursos" className="hover:text-foreground">
+              Recursos
             </Link>
             <Link href="#contato" className="hover:text-foreground">
               Contato

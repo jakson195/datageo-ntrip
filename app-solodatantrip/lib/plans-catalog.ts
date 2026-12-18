@@ -1,12 +1,14 @@
-/** Conversão USD → BRL para planos RTK Data */
-export const USD_TO_BRL = 6;
+/**
+ * Planos DATAGEONTRIP (valores em reais).
+ * billingPriceBrl é o valor cobrado no período; o mesmo valor vai para o banco
+ * pelo scripts/ensure-plans.mjs a cada deploy — mantenha os dois iguais.
+ */
 
 export type MarketingPlan = {
   slug: string;
   name: string;
-  /** Preço mensal equivalente em USD (referência RTK Data) */
-  priceUsdMonthly: number | null;
-  compareUsdMonthly: number;
+  /** Preço mensal equivalente exibido no card (BRL). null = sob consulta. */
+  monthlyBrl: number | null;
   periodLabel: string;
   summary: string;
   features: string[];
@@ -21,9 +23,8 @@ export type MarketingPlan = {
   maxDevices: number;
 };
 
-function brl(usd: number): number {
-  return Math.round(usd * USD_TO_BRL * 100) / 100;
-}
+/** Preço do plano mensal: referência para mostrar a economia dos outros planos. */
+export const MONTHLY_REFERENCE_BRL = 260;
 
 export function formatPlanBrl(value: number, monthly = false): string {
   const formatted = new Intl.NumberFormat("pt-BR", {
@@ -35,31 +36,19 @@ export function formatPlanBrl(value: number, monthly = false): string {
   return monthly ? `${formatted} / mês` : formatted;
 }
 
-/** Planos exibidos no site (espelho RTK Data × 6) */
+/** Economia em % em relação ao plano mensal, arredondada. */
+export function savingsPercent(plan: MarketingPlan): number | null {
+  if (plan.monthlyBrl == null || plan.monthlyBrl >= MONTHLY_REFERENCE_BRL) return null;
+  return Math.round((1 - plan.monthlyBrl / MONTHLY_REFERENCE_BRL) * 100);
+}
+
+const CHECKOUT_HREF = "/area-cliente/assinatura";
+
 export const MARKETING_PLANS: MarketingPlan[] = [
-  {
-    slug: "trimestral",
-    name: "Plano Trimestral",
-    priceUsdMonthly: 36,
-    compareUsdMonthly: 50,
-    periodLabel: "/ mês",
-    summary: "Economize 10% pagando a cada 3 meses.",
-    features: [
-      "Todos os recursos RTK do plano mensal",
-      "1 licença com renovação trimestral",
-      "Suporte por WhatsApp",
-    ],
-    cta: "Escolha Trimestral",
-    href: "/#contato",
-    billingPriceBrl: brl(36 * 3),
-    durationDays: 90,
-    maxDevices: 2,
-  },
   {
     slug: "mensal",
     name: "Plano Mensal",
-    priceUsdMonthly: 40,
-    compareUsdMonthly: 50,
+    monthlyBrl: 260,
     periodLabel: "/ mês",
     summary: "Comece hoje, cancele quando quiser.",
     features: [
@@ -67,64 +56,78 @@ export const MARKETING_PLANS: MarketingPlan[] = [
       "1 licença = 1 fluxo de dados simultâneo",
       "Troque de dispositivo quando quiser",
     ],
-    cta: "Escolha Mensal",
-    href: "/#contato",
-    billingPriceBrl: brl(40),
+    cta: "Assinar Mensal",
+    href: CHECKOUT_HREF,
+    billingPriceBrl: 260,
     durationDays: 30,
     maxDevices: 1,
   },
   {
+    slug: "trimestral",
+    name: "Plano Trimestral",
+    monthlyBrl: 216,
+    periodLabel: "/ mês",
+    summary: "Economize 17% pagando a cada 3 meses (R$ 648 no trimestre).",
+    features: [
+      "Todos os recursos RTK do plano mensal",
+      "1 licença com renovação trimestral",
+      "Suporte por WhatsApp",
+    ],
+    cta: "Assinar Trimestral",
+    href: CHECKOUT_HREF,
+    billingPriceBrl: 648,
+    durationDays: 90,
+    maxDevices: 2,
+  },
+  {
     slug: "anual",
     name: "Plano Anual",
-    priceUsdMonthly: 33.33,
-    compareUsdMonthly: 50,
+    monthlyBrl: 199.98,
     periodLabel: "/ mês",
-    summary: "Economize 34% com acesso ilimitado durante todo o ano.",
+    summary: "Economize 23% com um ano inteiro de acesso (R$ 2.399,76 no ano).",
     features: [
       "Todos os recursos principais do RTK",
       "Adicione licenças à medida que sua empresa cresce",
       "Suporte prioritário",
     ],
-    cta: "Escolha o plano anual e economize",
-    href: "/#contato",
+    cta: "Assinar Anual",
+    href: CHECKOUT_HREF,
     highlight: true,
     badge: "POPULAR",
     badgeVariant: "popular",
-    billingPriceBrl: brl(33.33 * 12),
+    billingPriceBrl: 2399.76,
     durationDays: 365,
     maxDevices: 3,
   },
   {
     slug: "quinquenal",
     name: "Plano de 5 anos",
-    priceUsdMonthly: 32,
-    compareUsdMonthly: 50,
+    monthlyBrl: 192,
     periodLabel: "/ mês",
-    summary: "Menor custo total de propriedade em todos os planos.",
+    summary: "Economize 26% — o menor custo total entre os planos (R$ 11.520 em 5 anos).",
     features: [
       "Faça um orçamento e concentre-se no trabalho de campo",
       "Adicione licenças extras com preço fixo",
       "Suporte prioritário",
     ],
-    cta: "Escolha 5 anos",
-    href: "/#contato",
-    badge: "MENOR TCO",
+    cta: "Assinar 5 anos",
+    href: CHECKOUT_HREF,
+    badge: "MENOR CUSTO",
     badgeVariant: "tco",
-    billingPriceBrl: brl(32 * 60),
+    billingPriceBrl: 11520,
     durationDays: 365 * 5,
     maxDevices: 5,
   },
   {
     slug: "empresa",
     name: "Empresa",
-    priceUsdMonthly: null,
-    compareUsdMonthly: 50,
+    monthlyBrl: null,
     periodLabel: "",
     summary: "Preços por volume e faturamento centralizado.",
     features: [
       "Gerente de sucesso dedicado",
       "Adaptável às suas necessidades",
-      "Aquisição de PO / fatura",
+      "Pedido de compra / faturamento",
       "Vários acessos simultâneos",
     ],
     cta: "Solicite um orçamento",
@@ -153,12 +156,3 @@ export const DATABASE_PLANS = [
     maxDevices: 50,
   },
 ];
-
-export function monthlyPriceBrl(plan: MarketingPlan): number | null {
-  if (plan.priceUsdMonthly == null) return null;
-  return brl(plan.priceUsdMonthly);
-}
-
-export function compareMonthlyPriceBrl(plan: MarketingPlan): number {
-  return brl(plan.compareUsdMonthly);
-}

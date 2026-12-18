@@ -4,15 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { BrandLogo } from "./brand-logo";
 import { HardNavLink } from "./hard-nav-link";
-import { LocaleSelect } from "./locale-select";
 
 const nav = [
-  { href: "/#como-funciona", label: "Como funciona" },
   { href: "/cobertura", label: "Cobertura" },
   { href: "/integracao", label: "Integração" },
-  { href: "/#aplicacoes", label: "Aplicações" },
-  { href: "/#diferenciais", label: "Diferenciais" },
-  { href: "/#ntrip", label: "Módulos" },
   { href: "/#planos", label: "Planos" },
   { href: "/recursos", label: "Recursos" },
   { href: "/#contato", label: "Contato" },
@@ -50,8 +45,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-2.5 lg:ml-0">
-          <LocaleSelect className="hidden sm:inline-flex" />
-
           <Link
             href="/login"
             className="rounded-full btn-brand-ghost px-4 py-2.5 text-base font-medium sm:px-5 sm:py-3"
@@ -94,9 +87,6 @@ export function SiteHeader() {
           <nav className="flex flex-col gap-3">
             <NavLinks onNavigate={() => setMenuOpen(false)} className="py-1.5" />
           </nav>
-          <div className="mt-4 sm:hidden">
-            <LocaleSelect className="inline-flex w-full" />
-          </div>
         </div>
       ) : null}
     </header>

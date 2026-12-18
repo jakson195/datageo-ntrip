@@ -142,13 +142,13 @@
   },
   "landing": {
     "modules": {
-      "eyebrow": "Módulos activos",
+      "eyebrow": "Módulos ativos",
       "title": "Rede NTRIP + dashboard",
-      "description": "Caster NTRIP com credenciais no painel, mapa de cobertura interactivo e suporte para drones, máquinas e receptores GNSS em tempo real.",
+      "description": "Caster NTRIP com credenciais no painel, mapa de cobertura interativo e suporte para drones, máquinas e receptores GNSS em tempo real.",
       "features": [
         "Protocolo NTRIP padrão de mercado",
         "Suporte multi-constelação (GPS, GLONASS, Galileo, BeiDou)",
-        "Planos diário, semanal e mensal",
+        "Planos mensal, trimestral, anual e de 5 anos",
         "Mapa de cobertura interativo"
       ],
       "mapLabel": "Mapa de cobertura",
@@ -173,7 +173,7 @@
     },
     "contact": {
       "title": "Comece com trial grátis de 30 dias",
-      "description": "Crie a conta, teste o caster NTRIP na sua região e aceda às credenciais no painel. Sem cartão de crédito no trial.",
+      "description": "Crie a conta, teste o caster NTRIP na sua região e acesse as credenciais no painel. Sem cartão de crédito no trial.",
       "ctaRegister": "Criar conta grátis",
       "email": "contato@datageontrip.com.br"
     },

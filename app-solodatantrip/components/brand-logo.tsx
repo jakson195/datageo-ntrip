@@ -44,9 +44,9 @@ function Wordmark({ className, variant }: { className: string; variant: "dark" |
 
   return (
     <span className={`${base} ${className}`}>
-      <span className="brand-data">Data</span>
-      <span className="brand-geo">Geo</span>
-      <span className="brand-ntrip">NTrip</span>
+      <span className="brand-data">DATA</span>
+      <span className="brand-geo">GEO</span>
+      <span className="brand-ntrip">NTRIP</span>
     </span>
   );
 }
