@@ -1,7 +1,7 @@
 "use client";
 
 import { CardPayment, initMercadoPago } from "@mercadopago/sdk-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 type CardPaymentCredentials = {
   host: string;
@@ -30,6 +30,10 @@ export function MercadoPagoCardPayment({
   onSuccess,
   onError,
 }: MercadoPagoCardPaymentProps) {
+  // Cada formulário precisa de um container próprio: com o id padrão do
+  // Mercado Pago, dois formulários na mesma página não aparecem.
+  const reactId = useId();
+  const containerId = `cardPaymentBrick_${reactId.replace(/[^a-zA-Z0-9]/g, "")}`;
   const [publicKey, setPublicKey] = useState<string | null>(null);
   const [loadingKey, setLoadingKey] = useState(true);
   const [keyError, setKeyError] = useState<string | null>(null);
@@ -97,6 +101,7 @@ export function MercadoPagoCardPayment({
   return (
     <div className="mp-card-payment rounded-xl border border-[#e2e8f0] bg-white p-4">
       <CardPayment
+        id={containerId}
         locale="pt-BR"
         initialization={initialization}
         customization={{
