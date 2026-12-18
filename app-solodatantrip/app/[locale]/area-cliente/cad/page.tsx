@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const t = await getTranslations("rtkCad");
 
-  return { title: `${t("pageTitle")} | Datageo Ntrip` };
+  return { title: `${t("pageTitle")} | DATAGEONTRIP` };
 
 }
 

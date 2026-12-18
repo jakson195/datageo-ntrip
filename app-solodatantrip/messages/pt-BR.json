@@ -6,12 +6,12 @@
     "loginDescription": "Área do cliente — credenciais NTRIP e assinatura.",
     "registerTitle": "Cadastro | DataGeo NTrip",
     "registerDescription": "Crie sua conta e acesse suas credenciais RTK.",
-    "coverageTitle": "Mapa de cobertura RTK | Datageo Ntrip",
+    "coverageTitle": "Mapa de cobertura RTK | DATAGEONTRIP",
     "coverageDescription": "Consulte a cobertura de correção GNSS (2 cm e 10 cm) por região. Dados Geodnet, mesma base do mapa RTK Data.",
-    "dashboardTitle": "Painel | Datageo Ntrip",
-    "credentialsTitle": "Credenciais RTK | Datageo Ntrip",
-    "supportTitle": "Suporte | Datageo Ntrip",
-    "subscriptionTitle": "Comprar assinatura | Datageo Ntrip"
+    "dashboardTitle": "Painel | DATAGEONTRIP",
+    "credentialsTitle": "Credenciais RTK | DATAGEONTRIP",
+    "supportTitle": "Suporte | DATAGEONTRIP",
+    "subscriptionTitle": "Comprar assinatura | DATAGEONTRIP"
   },
   "common": {
     "loading": "Carregando…",
@@ -88,7 +88,7 @@
       },
       "pacote": {
         "title": "O que você recebe",
-        "subtitle": "Serviços digitais incluídos na plataforma Datageo Ntrip",
+        "subtitle": "Serviços digitais incluídos na plataforma DATAGEONTRIP",
         "items": {
           "RTK": "Caster NTRIP com correções RTCM 3.x e suporte a múltiplas constelações GNSS.",
           "Web": "Credenciais, mountpoint e status da conexão em um painel simples.",
@@ -390,7 +390,7 @@
       },
       "account": {
         "title": "Detalhes da conta",
-        "description": "Dados do seu cadastro na Datageo Ntrip.",
+        "description": "Dados do seu cadastro na DATAGEONTRIP.",
         "name": "Nome",
         "email": "E-mail",
         "subscription": "Assinatura"

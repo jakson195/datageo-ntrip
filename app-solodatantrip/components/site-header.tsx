@@ -9,11 +9,12 @@ import { LocaleSelect } from "./locale-select";
 const nav = [
   { href: "/#como-funciona", label: "Como funciona" },
   { href: "/cobertura", label: "Cobertura" },
+  { href: "/integracao", label: "Integração" },
   { href: "/#aplicacoes", label: "Aplicações" },
   { href: "/#diferenciais", label: "Diferenciais" },
   { href: "/#ntrip", label: "Módulos" },
   { href: "/#planos", label: "Planos" },
-  { href: "/#faq", label: "FAQ" },
+  { href: "/recursos", label: "Recursos" },
   { href: "/#contato", label: "Contato" },
 ];
 

@@ -1,7 +1,7 @@
 const applicationsSchema = {
   "@context": "https://schema.org",
   "@type": "ItemList",
-  name: "Aplicações DataGeo NTRIP",
+  name: "Aplicações DATAGEONTRIP",
   description:
     "Correções GNSS RTK para agricultura de precisão, topografia, construção civil, geotecnia, mineração, monitoramento estrutural e hidrografia.",
   itemListElement: [
@@ -22,7 +22,7 @@ const applicationsSchema = {
 const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "DataGeo NTRIP",
+  name: "DATAGEONTRIP",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
   description:

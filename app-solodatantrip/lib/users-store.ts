@@ -9,6 +9,7 @@ import {
 import { ntripSubscriptionActivationService } from "@/lib/ntrip/subscription-activation.service";
 import { trialSubscriptionLabel } from "@/lib/ntrip/trial-config";
 import { maskRtkPassword } from "@/lib/rtk/crypto";
+import { isDisposableEmail } from "@/lib/auth/email-policy";
 import { resolveLicenseStatus } from "@/lib/rtk/license-status";
 import type { SessionUser } from "@/lib/auth-types";
 import type { RtkLicenseRecord } from "@/lib/rtk/types";
@@ -57,6 +58,23 @@ export async function registerUser(
 
   if (await userRepository.emailExists(trimmedEmail)) {
     return { ok: false, error: "Este e-mail já está cadastrado." };
+  }
+
+  if (isDisposableEmail(trimmedEmail)) {
+    return {
+      ok: false,
+      error: "Use um e-mail permanente. E-mails temporários não são aceitos.",
+    };
+  }
+
+  // Trial é um por pessoa: apelidos do mesmo e-mail (nome+1@, n.ome@gmail)
+  // contam como o mesmo.
+  if (await trialRegistryRepository.emailEverHadTrial(trimmedEmail)) {
+    return {
+      ok: false,
+      error:
+        "Este e-mail já usou o teste grátis. Entre na sua conta existente ou fale com o suporte para assinar.",
+    };
   }
 
   const user = await userRepository.create({

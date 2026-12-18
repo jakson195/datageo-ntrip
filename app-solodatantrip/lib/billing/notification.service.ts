@@ -32,31 +32,31 @@ function template(type: BillingNotificationType, sub: BillingSubscriptionDto, us
   switch (type) {
     case "billing.expiry_7d":
       return {
-        subject: `DataGeo NTRIP — vencimento em 7 dias (${plan})`,
-        body: `Olá ${userName},\n\nSua assinatura ${plan} vence em ${due}. Renove em /area-cliente/assinatura para manter o fix RTK ativo.\n\nEquipe DataGeo NTRIP`,
+        subject: `DATAGEONTRIP — vencimento em 7 dias (${plan})`,
+        body: `Olá ${userName},\n\nSua assinatura ${plan} vence em ${due}. Renove em /area-cliente/assinatura para manter o fix RTK ativo.\n\nEquipe DATAGEONTRIP`,
       };
     case "billing.expiry_3d":
       return {
-        subject: `DataGeo NTRIP — vencimento em 3 dias (${plan})`,
-        body: `Olá ${userName},\n\nFaltam 3 dias para o vencimento (${due}). Evite suspensão da licença renovando agora.\n\nEquipe DataGeo NTRIP`,
+        subject: `DATAGEONTRIP — vencimento em 3 dias (${plan})`,
+        body: `Olá ${userName},\n\nFaltam 3 dias para o vencimento (${due}). Evite suspensão da licença renovando agora.\n\nEquipe DATAGEONTRIP`,
       };
     case "billing.expiry_due":
       return {
-        subject: `DataGeo NTRIP — assinatura vence hoje (${plan})`,
-        body: `Olá ${userName},\n\nSua assinatura vence hoje (${due}). Renove para continuar com correções RTK.\n\nEquipe DataGeo NTRIP`,
+        subject: `DATAGEONTRIP — assinatura vence hoje (${plan})`,
+        body: `Olá ${userName},\n\nSua assinatura vence hoje (${due}). Renove para continuar com correções RTK.\n\nEquipe DATAGEONTRIP`,
       };
     case "billing.renewal_success":
       return {
-        subject: `DataGeo NTRIP — renovação confirmada (${plan})`,
-        body: `Olá ${userName},\n\nPagamento recebido. Sua licença ${plan} foi renovada até ${due}.\n\nEquipe DataGeo NTRIP`,
+        subject: `DATAGEONTRIP — renovação confirmada (${plan})`,
+        body: `Olá ${userName},\n\nPagamento recebido. Sua licença ${plan} foi renovada até ${due}.\n\nEquipe DATAGEONTRIP`,
       };
     case "billing.payment_failed":
       return {
-        subject: `DataGeo NTRIP — pagamento recusado (${plan})`,
-        body: `Olá ${userName},\n\nNão foi possível processar o pagamento da assinatura ${plan}. Atualize em /area-cliente/assinatura.\n\nEquipe DataGeo NTRIP`,
+        subject: `DATAGEONTRIP — pagamento recusado (${plan})`,
+        body: `Olá ${userName},\n\nNão foi possível processar o pagamento da assinatura ${plan}. Atualize em /area-cliente/assinatura.\n\nEquipe DATAGEONTRIP`,
       };
     default:
-      return { subject: "DataGeo NTRIP", body: "" };
+      return { subject: "DATAGEONTRIP", body: "" };
   }
 }
 

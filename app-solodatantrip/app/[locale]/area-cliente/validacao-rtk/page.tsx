@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rtkValidation");
-  return { title: `${t("pageTitle")} | Datageo Ntrip` };
+  return { title: `${t("pageTitle")} | DATAGEONTRIP` };
 }
 
 export default async function ValidacaoRtkPage() {

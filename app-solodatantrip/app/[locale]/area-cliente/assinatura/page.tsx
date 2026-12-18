@@ -3,7 +3,7 @@ import { PageHeading } from "@/components/dashboard/page-heading";
 import { SubscriptionWorkspace } from "@/components/dashboard/subscription-workspace";
 import { getSession } from "@/lib/auth";
 
-export const metadata = { title: "Assinatura | DataGeo NTRIP" };
+export const metadata = { title: "Assinatura | DATAGEONTRIP" };
 
 export default async function AssinaturaPage() {
   const user = await getSession();

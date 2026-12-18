@@ -4,7 +4,7 @@ import { ChangeAccountPasswordForm } from "@/components/dashboard/change-account
 import { PageHeading } from "@/components/dashboard/page-heading";
 import { getSession } from "@/lib/auth";
 
-export const metadata = { title: "Detalhes da conta | Datageo Ntrip" };
+export const metadata = { title: "Detalhes da conta | DATAGEONTRIP" };
 
 export default async function ContaPage() {
   const user = await getSession();
@@ -14,7 +14,7 @@ export default async function ContaPage() {
     <main className="flex-1 bg-[#f3f4f6] p-4 sm:p-8">
       <PageHeading
         title="Detalhes da conta"
-        description="Dados do seu cadastro na Datageo Ntrip."
+        description="Dados do seu cadastro na DATAGEONTRIP."
       />
 
       <div className="grid max-w-2xl gap-6">

@@ -103,7 +103,7 @@ export class MercadoPagoService {
       body: {
         transaction_amount: card.transactionAmount || plan.price,
         token: card.token,
-        description: `DataGeo NTRIP — ${plan.name}`,
+        description: `DATAGEONTRIP — ${plan.name}`,
         installments: card.installments,
         payment_method_id: card.paymentMethodId,
         issuer_id: Number(card.issuerId),
@@ -199,7 +199,7 @@ export class MercadoPagoService {
     const mpPayment = await paymentApi.create({
       body: {
         transaction_amount: plan.price,
-        description: `DataGeo NTRIP — ${plan.name}`,
+        description: `DATAGEONTRIP — ${plan.name}`,
         payment_method_id: "pix",
         payer: { email },
         ...(mpNotificationUrl() ? { notification_url: mpNotificationUrl() } : {}),
@@ -248,7 +248,7 @@ export class MercadoPagoService {
         items: [
           {
             id: plan.slug,
-            title: `DataGeo NTRIP — ${plan.name}`,
+            title: `DATAGEONTRIP — ${plan.name}`,
             quantity: 1,
             unit_price: plan.price,
             currency_id: "BRL",
@@ -303,7 +303,7 @@ export class MercadoPagoService {
 
     const preapproval = await preApi.create({
       body: {
-        reason: `DataGeo NTRIP — ${plan.name}`,
+        reason: `DATAGEONTRIP — ${plan.name}`,
         payer_email: email,
         back_url: `${appUrl()}/area-cliente/assinatura?recurring=1`,
         external_reference: sub.id,

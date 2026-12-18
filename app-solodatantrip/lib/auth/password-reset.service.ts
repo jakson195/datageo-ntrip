@@ -21,8 +21,8 @@ function appBaseUrl() {
 }
 
 async function sendResetEmail(email: string, name: string, resetUrl: string) {
-  const subject = "DataGeo NTRIP — recuperação de senha";
-  const body = `Olá ${name},\n\nRecebemos um pedido para redefinir a senha da sua conta.\n\nAcesse o link abaixo (válido por 1 hora):\n${resetUrl}\n\nSe você não solicitou, ignore este e-mail.\n\nEquipe DataGeo NTRIP`;
+  const subject = "DATAGEONTRIP — recuperação de senha";
+  const body = `Olá ${name},\n\nRecebemos um pedido para redefinir a senha da sua conta.\n\nAcesse o link abaixo (válido por 1 hora):\n${resetUrl}\n\nSe você não solicitou, ignore este e-mail.\n\nEquipe DATAGEONTRIP`;
 
   const webhook = process.env.BILLING_NOTIFICATION_WEBHOOK_URL?.trim();
   if (webhook) {

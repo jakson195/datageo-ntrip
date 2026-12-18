@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
 export const metadata = {
-  title: "Credenciais RTK | Datageo Ntrip",
+  title: "Credenciais RTK | DATAGEONTRIP",
 };
 
 export default async function CredenciaisPage() {

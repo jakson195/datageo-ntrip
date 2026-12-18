@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHeading } from "@/components/dashboard/page-heading";
 
-export const metadata = { title: "Suporte | Datageo Ntrip" };
+export const metadata = { title: "Suporte | DATAGEONTRIP" };
 
 export default function SuportePage() {
   return (

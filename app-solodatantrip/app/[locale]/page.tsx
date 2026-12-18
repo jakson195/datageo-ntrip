@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LandingPage } from "@/components/landing-page";
 
 export const metadata: Metadata = {
-  title: "DataGeo NTRIP | Correções GNSS RTK para múltiplos segmentos",
+  title: "DATAGEONTRIP | Correções GNSS RTK para múltiplos segmentos",
   description:
     "Plataforma profissional de correções GNSS RTK e NTRIP para agricultura de precisão, topografia, construção civil, geotecnia, mineração, monitoramento estrutural e hidrografia. Trial grátis 30 dias.",
   keywords: [
@@ -17,10 +17,10 @@ export const metadata: Metadata = {
     "mineração",
     "monitoramento estrutural",
     "hidrografia",
-    "DataGeo NTRIP",
+    "DATAGEONTRIP",
   ],
   openGraph: {
-    title: "DataGeo NTRIP | Correções GNSS RTK profissionais",
+    title: "DATAGEONTRIP | Correções GNSS RTK profissionais",
     description:
       "Correções GNSS RTK em tempo real para agricultura, topografia, obras, geotecnia, mineração e monitoramento. Auditoria RTK, validação PPP e relatórios automáticos.",
     locale: "pt_BR",

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/db/prisma";
+import { canonicalEmail } from "@/lib/auth/email-policy";
 import { resolveLicenseStatus } from "@/lib/rtk/license-status";
 import type { UserDto } from "@/lib/db/dtos";
 
@@ -10,7 +11,23 @@ export class TrialRegistryRepository {
   async emailHasActiveTrial(email: string): Promise<boolean> {
     const normalized = email.trim().toLowerCase();
     const entry = await prisma.trialRegistry.findFirst({
-      where: { email: normalized, status: "ACTIVE", ...notDeleted },
+      where: {
+        email: { in: [normalized, canonicalEmail(normalized)] },
+        status: "ACTIVE",
+        ...notDeleted,
+      },
+    });
+    return Boolean(entry);
+  }
+
+  /**
+   * O e-mail (ou outro apelido da mesma caixa, ex.: nome+1@gmail.com) já usou
+   * um trial alguma vez, ativo ou não?
+   */
+  async emailEverHadTrial(email: string): Promise<boolean> {
+    const normalized = email.trim().toLowerCase();
+    const entry = await prisma.trialRegistry.findFirst({
+      where: { email: { in: [normalized, canonicalEmail(normalized)] }, ...notDeleted },
     });
     return Boolean(entry);
   }
@@ -20,7 +37,8 @@ export class TrialRegistryRepository {
     userId: string;
     licenseId: string;
   }): Promise<void> {
-    const normalized = params.email.trim().toLowerCase();
+    // Guarda a forma canônica para pegar apelidos do mesmo e-mail.
+    const normalized = canonicalEmail(params.email);
     await prisma.trialRegistry.upsert({
       where: { email: normalized },
       create: {

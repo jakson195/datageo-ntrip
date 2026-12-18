@@ -97,7 +97,7 @@ function drawHeader(doc: jsPDF, pageW: number, logo: string | null) {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
-    doc.text("Datageo NTRIP", MARGIN, 16);
+    doc.text("DATAGEONTRIP", MARGIN, 16);
   }
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(9);
@@ -112,7 +112,7 @@ function drawFooter(doc: jsPDF, pageW: number, pageH: number, pageNum: number, t
   doc.setTextColor(100, 100, 100);
   doc.setFontSize(8);
   doc.setFont("helvetica", "normal");
-  doc.text(`Datageo NTRIP — Relatório gerado automaticamente © ${new Date().getFullYear()}`, MARGIN, pageH - 6);
+  doc.text(`DATAGEONTRIP — Relatório gerado automaticamente © ${new Date().getFullYear()}`, MARGIN, pageH - 6);
   doc.text(`Página ${pageNum} de ${totalPages}`, pageW - MARGIN, pageH - 6, { align: "right" });
 }
 

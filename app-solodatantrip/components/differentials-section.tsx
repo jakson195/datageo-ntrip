@@ -149,7 +149,7 @@ export function DifferentialsSection() {
             id="diferenciais-heading"
             className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl lg:text-[2.5rem]"
           >
-            Diferenciais DataGeo NTRIP
+            Diferenciais DATAGEONTRIP
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted sm:text-lg">
             Tecnologia, controle de qualidade e integração com o ecossistema DataGeo — do fix

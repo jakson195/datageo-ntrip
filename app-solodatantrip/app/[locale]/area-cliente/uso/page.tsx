@@ -1,6 +1,6 @@
 import { ClientPlaceholderPage } from "@/components/dashboard/client-placeholder-page";
 
-export const metadata = { title: "Uso RTK | Datageo Ntrip" };
+export const metadata = { title: "Uso RTK | DATAGEONTRIP" };
 
 export default function UsoPage() {
   return (

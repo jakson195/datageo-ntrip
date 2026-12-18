@@ -43,7 +43,7 @@ const blocks: GuideBlock[] = [
   {
     id: "pacote",
     title: "O que você recebe",
-    subtitle: "Serviços digitais incluídos na plataforma Datageo Ntrip",
+    subtitle: "Serviços digitais incluídos na plataforma DATAGEONTRIP",
     accent: "drone",
     icon: (
       <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5">

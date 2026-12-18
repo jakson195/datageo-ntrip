@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
 export const metadata = {
-  title: "Painel | Datageo Ntrip",
+  title: "Painel | DATAGEONTRIP",
 };
 
 export default async function AreaClienteHomePage() {

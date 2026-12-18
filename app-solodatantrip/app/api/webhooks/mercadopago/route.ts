@@ -50,8 +50,16 @@ async function processWebhook(request: Request): Promise<NextResponse> {
     await mercadoPagoService.handleWebhook(payload);
     return NextResponse.json({ received: true });
   } catch (error) {
+    // Pagamento/assinatura que não existe no Mercado Pago (ex.: "Simular
+    // notificação" ou id de teste): responde 200 para o MP não ficar reenviando.
+    const status = (error as { status?: number } | null)?.status;
+    if (status === 404) {
+      console.warn("[webhooks/mercadopago] recurso não encontrado no MP; ignorado");
+      return NextResponse.json({ received: true, ignored: "not_found" });
+    }
     console.error("[webhooks/mercadopago]", error);
-    return NextResponse.json({ error: "Webhook inválido." }, { status: 400 });
+    // 500 faz o Mercado Pago tentar de novo mais tarde (falha temporária).
+    return NextResponse.json({ error: "Falha ao processar webhook." }, { status: 500 });
   }
 }
 

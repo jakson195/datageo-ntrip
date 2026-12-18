@@ -5,6 +5,8 @@ import {
   SESSION_COOKIE,
 } from "@/lib/auth";
 import { registerUser } from "@/lib/users-store";
+import { getClientIp } from "@/lib/rtk/audit-log";
+import { checkRateLimit } from "@/lib/rtk/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -26,6 +28,16 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Preencha todos os campos obrigatórios." },
         { status: 400 },
+      );
+    }
+
+    // Limita cadastros em sequência do mesmo IP (cada cadastro gera uma
+    // licença trial real na RTKdata).
+    const rate = await checkRateLimit(`register:${getClientIp(request)}`, 3, 60 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Muitos cadastros a partir desta rede. Tente novamente mais tarde." },
+        { status: 429 },
       );
     }
 

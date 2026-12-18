@@ -209,7 +209,7 @@ export function ApplicationsSection() {
             Correções GNSS RTK para cada segmento profissional
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted sm:text-lg">
-            O DataGeo NTRIP posiciona sua operação como plataforma profissional de correções
+            O DATAGEONTRIP posiciona sua operação como plataforma profissional de correções
             em tempo real — da lavoura à mina, da obra ao monitoramento estrutural.
           </p>
         </div>

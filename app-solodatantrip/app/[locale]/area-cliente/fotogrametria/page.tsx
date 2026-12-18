@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("photogrammetry");
-  return { title: `${t("pageTitle")} | Datageo Ntrip` };
+  return { title: `${t("pageTitle")} | DATAGEONTRIP` };
 }
 
 export default async function FotogrametriaPage() {
