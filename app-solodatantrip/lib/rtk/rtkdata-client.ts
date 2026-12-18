@@ -286,9 +286,12 @@ export function isV2LicenseId(licenseId: string): boolean {
 }
 
 /** Lê uma licença v2 e junta as credenciais (GET /v2/licenses/{id}/credentials). */
-async function fetchRtkLicenseV2(licenseId: string): Promise<NormalizedRtkLicense | null> {
+async function fetchRtkLicenseV2(
+  licenseId: string,
+  timeoutMs?: number,
+): Promise<NormalizedRtkLicense | null> {
   const path = `/licenses/${encodeURIComponent(licenseId)}`;
-  const license = await rtkRequest("GET", path, { version: "v2" });
+  const license = await rtkRequest("GET", path, { version: "v2", timeoutMs });
   if (!license.ok) {
     logRtkError({
       event: "license.fetch_failed",
@@ -298,7 +301,7 @@ async function fetchRtkLicenseV2(licenseId: string): Promise<NormalizedRtkLicens
     });
     return null;
   }
-  const creds = await rtkRequest("GET", `${path}/credentials`, { version: "v2" });
+  const creds = await rtkRequest("GET", `${path}/credentials`, { version: "v2", timeoutMs });
   return normalizeRtkLicense({
     ...license.body,
     credentials: creds.ok ? creds.body : null,
@@ -306,9 +309,14 @@ async function fetchRtkLicenseV2(licenseId: string): Promise<NormalizedRtkLicens
 }
 
 /** Lê a licença; as credenciais podem vir null logo após o provision. */
-export async function fetchRtkLicense(licenseId: string): Promise<NormalizedRtkLicense | null> {
-  if (isV2LicenseId(licenseId)) return fetchRtkLicenseV2(licenseId);
-  const result = await rtkRequest("GET", `/licenses/${encodeURIComponent(licenseId)}`);
+export async function fetchRtkLicense(
+  licenseId: string,
+  options: { timeoutMs?: number } = {},
+): Promise<NormalizedRtkLicense | null> {
+  if (isV2LicenseId(licenseId)) return fetchRtkLicenseV2(licenseId, options.timeoutMs);
+  const result = await rtkRequest("GET", `/licenses/${encodeURIComponent(licenseId)}`, {
+    timeoutMs: options.timeoutMs,
+  });
   if (!result.ok) {
     logRtkError({
       event: "license.fetch_failed",

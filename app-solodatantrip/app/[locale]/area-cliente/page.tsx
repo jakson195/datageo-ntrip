@@ -4,6 +4,7 @@ import { RtkCredentialsPanel } from "@/components/dashboard/rtk-credentials-pane
 import { SubscriptionCard } from "@/components/dashboard/subscription-card";
 import { getSession } from "@/lib/auth";
 import { findStoredUserById, userDtoToDashboardSession } from "@/lib/users-store";
+import { syncCredentialsFromRtk } from "@/lib/rtk/sync-credentials";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -19,7 +20,9 @@ export default async function AreaClienteHomePage() {
   // O cookie guarda a senha mascarada; para exibir a senha real, lê do banco
   // (igual à página Credenciais RTK).
   const stored = await findStoredUserById(session.id);
-  const user = stored ? userDtoToDashboardSession(stored) : session;
+  // Confere com a RTKdata (fonte oficial) e corrige usuário/senha se divergirem.
+  const synced = stored ? await syncCredentialsFromRtk(stored) : null;
+  const user = synced ? userDtoToDashboardSession(synced) : session;
 
   return (
     <main className="flex-1 bg-[#f3f4f6] p-4 sm:p-8">
